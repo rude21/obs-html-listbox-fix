@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>OBS Custom Dropdown Example</title>
+<style>
+  /* OBS 브라우저 소스 기본 설정 / OBS Browser Source defaults */
+  body {
+    background-color: rgba(0, 0, 0, 0);
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .container {
+    display: flex;
+    gap: 24px;
+  }
+
+  label {
+    display: block;
+    color: #a6adc8;
+    font-size: 12px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ===== 커스텀 드롭다운 / Custom Dropdown ===== */
+  .custom-select {
+    position: relative;
+    width: 200px;
+    user-select: none;
+  }
+
+  .selected {
+    padding: 10px 14px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border: 1px solid #585b70;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .selected:hover {
+    background: #313244;
+    border-color: #7f849c;
+  }
+
+  .selected .arrow {
+    font-size: 10px;
+    transition: transform 0.2s;
+  }
+
+  .custom-select.active .selected {
+    border-color: #89b4fa;
+    background: #313244;
+  }
+
+  .custom-select.active .arrow {
+    transform: rotate(180deg);
+  }
+
+  .options {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #1e1e2e;
+    border: 1px solid #585b70;
+    border-radius: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+    z-index: 9999;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .options li {
+    padding: 10px 14px;
+    color: #cdd6f4;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .options li:hover {
+    background: #45475a;
+  }
+
+  .options li.selected-item {
+    background: #313244;
+    color: #89b4fa;
+  }
+
+  .custom-select.active .options {
+    display: block;
+    animation: fadeIn 0.15s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 스크롤바 스타일 / Scrollbar */
+  .options::-webkit-scrollbar { width: 6px; }
+  .options::-webkit-scrollbar-track { background: transparent; }
+  .options::-webkit-scrollbar-thumb { background: #585b70; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- 드롭다운 1: 해상도 선택 / Resolution -->
+  <div>
+    <label>Resolution</label>
+    <div class="custom-select" data-name="resolution">
+      <div class="selected">
+        <span>1920x1080</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <ul class="options">
+        <li class="selected-item">1920x1080</li>
+        <li>2560x1440</li>
+        <li>3840x2160</li>
+        <li>1280x720</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 드롭다운 2: 테마 선택 / Theme -->
+  <div>
+    <label>Theme</label>
+    <div class="custom-select" data-name="theme">
+      <div class="selected">
+        <span>Catppuccin Mocha</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <ul class="options">
+        <li class="selected-item">Catppuccin Mocha</li>
+        <li>Dracula</li>
+        <li>Nord</li>
+        <li>One Dark</li>
+        <li>Gruvbox</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // 모든 커스텀 드롭다운을 자동으로 초기화
+  // Automatically initialize all custom dropdowns
+  document.querySelectorAll('.custom-select').forEach(select => {
+    const selectedDiv = select.querySelector('.selected');
+    const selectedText = selectedDiv.querySelector('span');
+    const optionsList = select.querySelector('.options');
+
+    // 클릭 시 열기/닫기 (다른 드롭다운은 닫음)
+    // Toggle open/close (close other dropdowns)
+    selectedDiv.addEventListener('click', () => {
+      const isActive = select.classList.contains('active');
+
+      // 다른 모든 드롭다운 닫기 / Close all other dropdowns
+      document.querySelectorAll('.custom-select.active').forEach(other => {
+        if (other !== select) other.classList.remove('active');
+      });
+
+      select.classList.toggle('active', !isActive);
+    });
+
+    // 옵션 선택 / Select an option
+    optionsList.querySelectorAll('li').forEach(item => {
+      item.addEventListener('click', () => {
+        // 이전 선택 해제 / Deselect previous
+        optionsList.querySelector('.selected-item')?.classList.remove('selected-item');
+
+        // 새 항목 선택 / Select new item
+        item.classList.add('selected-item');
+        selectedText.textContent = item.textContent;
+        select.classList.remove('active');
+
+        // 선택 이벤트 발생 / Dispatch change event
+        const event = new CustomEvent('dropdown-change', {
+          detail: {
+            name: select.dataset.name,
+            value: item.textContent
+          }
+        });
+        select.dispatchEvent(event);
+      });
+    });
+  });
+
+  // 바깥 클릭 시 모두 닫기 / Close all on outside click
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.custom-select')) {
+      document.querySelectorAll('.custom-select.active').forEach(s => {
+        s.classList.remove('active');
+      });
+    }
+  });
+
+  // 사용 예시: 선택 변경 이벤트 수신 / Example: Listen for change events
+  document.querySelectorAll('.custom-select').forEach(select => {
+    select.addEventListener('dropdown-change', (e) => {
+      console.log(`[${e.detail.name}] changed to: ${e.detail.value}`);
+    });
+  });
+</script>
+
+</body>
+</html>
